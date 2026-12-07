@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Lumandría — a web platform of interactive courses drafted by an LLM and meant for teacher review, with a freemium model and an AI tutor. Hackathon PoC built with Next.js, Firebase and DeepSeek.">
+  <title>Lumandría — AI Course Platform · Sinué Flores</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/fav-library.svg">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0e0e10;
+      --surface: #1a1a1e;
+      --surface-hover: #222226;
+      --border: #2a2a2e;
+      --accent: #f97316;
+      --accent-dim: rgba(249, 115, 22, 0.12);
+      --text: #ffffff;
+      --text-muted: #c8c8d0;
+      --text-dim: #9a9aa8;
+    }
+
+    html { scroll-behavior: smooth; font-size: 19px; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 1rem;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* ── Nav ─────────────────────────────────────────── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(14, 14, 16, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+    }
+
+    .nav-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+    }
+
+    .nav-back {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-back:hover { color: var(--accent); }
+
+    .nav-name {
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+    }
+    .nav-name span { color: var(--accent); }
+
+    /* ── Layout ──────────────────────────────────────── */
+    main { max-width: 1100px; margin: 0 auto; padding: 0 2rem; }
+    section { padding: 3rem 0; }
+
+    .section-label {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.85rem;
+    }
+
+    h2 {
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.2;
+      margin-bottom: 1.5rem;
+    }
+
+    /* ── Hero ────────────────────────────────────────── */
+    #hero {
+      padding: 3rem 0 2.5rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hero-eyebrow {
+      font-size: 0.875rem;
+      color: var(--accent);
+      font-weight: 500;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .hero-eyebrow::before {
+      content: '';
+      display: inline-block;
+      width: 24px;
+      height: 2px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    .hero-icon img {
+      width: 4rem;
+      height: 4rem;
+      display: block;
+    }
+
+    .hero-icon {
+      font-size: 4rem;
+      margin-bottom: 1rem;
+    }
+
+    .hero-name {
+      font-size: clamp(2.5rem, 6vw, 4rem);
+      font-weight: 900;
+      letter-spacing: -0.05em;
+      line-height: 1.0;
+      margin-bottom: 1.25rem;
+    }
+    .hero-name .accent { color: var(--accent); }
+
+    .hero-pitch {
+      font-size: clamp(1rem, 2vw, 1.1rem);
+      color: var(--text-muted);
+      max-width: 640px;
+      margin-bottom: 1.75rem;
+      line-height: 1.75;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .meta-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 1rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .meta-pill strong { color: var(--text); }
+
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.7rem 1.4rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: all 0.2s;
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+    }
+    .btn-primary { background: var(--accent); color: #0e0e10; }
+    .btn-primary:hover { background: #fb923c; }
+    .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: var(--surface-hover); border-color: #3a3a3e; }
+    .btn-disabled { background: var(--surface); color: var(--text-dim); border: 1px solid var(--border); cursor: default; }
+
+    /* ── Funcionalidades ─────────────────────────────── */
+    #funcionalidades { border-top: 1px solid var(--border); }
+
+
+    .func-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .func-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .phone {
+      background: #000;
+      border: 3px solid #2f2f35;
+      border-radius: 24px;
+      padding: 6px;
+      aspect-ratio: 1080 / 2354;
+      width: 100%;
+      max-width: 200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .phone img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 17px; }
+
+    .func-num {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      background: var(--accent-dim);
+      border-radius: 6px;
+      padding: 0.1rem 0.5rem;
+      margin-bottom: 0.4rem;
+    }
+    .func-title { font-size: 1rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 0.35rem; }
+    .func-desc { font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; }
+
+    #demo { border-top: 1px solid var(--border); }
+    .demo-video { display: block; max-width: 300px; height: auto; aspect-ratio: 882 / 1920; width: 100%; border-radius: 20px; border: 1px solid var(--border); background: #000; }
+
+    /* ── Stack ───────────────────────────────────────── */
+    #stack { border-top: 1px solid var(--border); }
+
+    .stack-groups {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 2rem;
+    }
+
+    .stack-group-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 1rem;
+    }
+
+    .stack-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+    .stack-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 500;
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+    }
+
+    /* ── Architecture ────────────────────────────────── */
+    #architecture { border-top: 1px solid var(--border); }
+
+    .arch-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .arch-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+    }
+
+    .arch-item-icon img {
+      width: 1.25rem;
+      height: 1.25rem;
+      display: block;
+    }
+
+    .arch-item-icon {
+      font-size: 1.25rem;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+    }
+
+    .arch-item > div:not(.arch-item-icon) {
+      min-width: 0;
+    }
+
+    .arch-item-title {
+      font-size: 0.925rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      letter-spacing: -0.01em;
+    }
+
+    .arch-item-desc {
+      overflow-wrap: anywhere;
+      font-size: 0.825rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    /* ── Footer ──────────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      font-size: 0.8rem;
+      color: var(--text-dim);
+    }
+
+    footer a { color: var(--accent); }
+    footer a:hover { text-decoration: underline; }
+
+    /* ── Fade-in ─────────────────────────────────────── */
+    .fade-in {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+    .fade-in.visible { opacity: 1; transform: none; }
+
+    /* ── Mobile ──────────────────────────────────────── */
+    @media (max-width: 640px) {
+      main { padding: 0 1.25rem; }
+      nav { padding: 0 1.25rem; }
+      section { padding: 2.25rem 0; }
+      #hero { padding: 2rem 0 1.5rem; }
+      .stack-groups { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .stack-chip { overflow-wrap: anywhere; }
+      footer { flex-direction: column; align-items: flex-start; }
+    }
+  
+    .hero-banner { display: block; width: 100%; max-width: 640px; border-radius: 14px; border: 1px solid var(--border); margin-top: 2rem; }
+
+
+    /* ── Screenshots ─────────────────────────────────── */
+    #screenshots { border-top: 1px solid var(--border); }
+    .func-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1.5rem; }
+    .func-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+    .phone { background: #000; border: 3px solid #2f2f35; border-radius: 24px; padding: 6px; aspect-ratio: 1080 / 2354; width: 100%; max-width: 200px; margin: 0 auto; overflow: hidden; }
+    .phone img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 17px; }
+    .func-num { display: inline-block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; color: var(--accent); background: var(--accent-dim); border-radius: 6px; padding: 0.1rem 0.5rem; margin-bottom: 0.4rem; }
+    .func-title { font-size: 1rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 0.35rem; }
+    .func-desc { font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; }
+
+    /* ── Screens (desktop screenshots) ───────────────── */
+    #screens { border-top: 1px solid var(--border); }
+    .shot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 1.5rem; }
+    .shot-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+    .shot-card img { display: block; width: 100%; height: auto; aspect-ratio: 1440 / 900; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); }
+    .note { font-size: 0.85rem; color: var(--text-dim); margin-top: 1.25rem; max-width: 640px; }
+    @media (max-width: 640px) { .shot-grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a href="../index.html" class="nav-back">← Portfolio</a>
+    <div class="nav-name">Sinué<span>.</span></div>
+  </div>
+</nav>
+
+<main>
+
+  <!-- HERO -->
+  <section id="hero">
+    <div class="hero-eyebrow">Hackathon PoC · Next.js · AI-generated courses</div>
+    <div class="hero-icon"><img src="../assets/icons/library.svg" alt="" aria-hidden="true"></div>
+    <h1 class="hero-name">Lumandría<span class="accent">.</span></h1>
+    <p class="hero-pitch">
+      Lumandría is "the new Library of Alexandria": a web platform of interactive courses that an LLM drafts and
+      teachers are meant to review. A course is not a video or a PDF but a sequence of modules with worked examples,
+      exercises with feedback, a milestone and a mastery check, and an AI tutor inside the lesson. When the topic
+      you want doesn't exist, you describe it and the platform builds it on top of the library. I built the
+      engineering side with a co-founder, who owns the vision, the product and the teaching method, in six days
+      for a hackathon.
+    </p>
+    <div class="hero-meta">
+      <div class="meta-pill"><strong>Platform</strong> Web (Spanish UI)</div>
+      <div class="meta-pill"><strong>Built</strong> Nov 25 to 30, 2026</div>
+      <div class="meta-pill"><strong>My role</strong> Engineering and architecture</div>
+      <div class="meta-pill"><strong>Plans</strong> Free · Starter · Pro</div>
+      <div class="meta-pill"><strong>Tests</strong> 291 unit · 48 e2e · 8 rules</div>
+      <div class="meta-pill"><strong>Content</strong> 10 courses, 9 categories</div>
+    </div>
+    <div class="hero-ctas">
+      <a class="btn btn-primary" href="https://app.lumandria.com" target="_blank" rel="noopener">Open the live app →</a>
+    </div>
+  </section>
+
+  <!-- WHY -->
+  <section id="why">
+    <span class="section-label">Why</span>
+    <h2>Good courses are expensive to make, so most topics never get one</h2>
+    <ul class="arch-list">
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/zap.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">An LLM does the draft, people do the judgement</div>
+          <div class="arch-item-desc">The pitch is that an interactive course that normally takes a team weeks can be drafted in about a minute and then audited by a subject expert and a teacher. Generated courses are labelled as such and sit in review; nothing pretends to be validated when it isn't.</div>
+        </div>
+      </li>
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/puzzle.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">A pedagogy, not a chat window</div>
+          <div class="arch-item-desc">The generator isn't "write me a course on X". It follows the co-founder's course-design method (backwards design, six stages per module, a final project) and a house style guide for structure, wording and question quality. The tutor is Socratic and never grades.</div>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- SCREENS -->
+  <section id="screens">
+    <span class="section-label">Screens</span>
+    <h2>Library, explorer and course viewer</h2>
+    <div class="shot-grid">
+      <div class="shot-card fade-in">
+        <img src="media/explorar.jpg" alt="Explorar cursos: side menu with nine knowledge categories, search box, profile and progress cards" loading="lazy">
+        <div>
+          <span class="func-num">01</span>
+          <div class="func-title">Explorer</div>
+          <p class="func-desc">A platform-style view: side menu, a search box with nine knowledge categories, profile and progress summaries, and "Create a course with AI" always one click away.</p>
+        </div>
+      </div>
+      <div class="shot-card fade-in">
+        <img src="media/biblioteca.jpg" alt="Course list with illustrated 16:9 thumbnails, duration, category, level and tags" loading="lazy">
+        <div>
+          <span class="func-num">02</span>
+          <div class="func-title">Library as a list</div>
+          <p class="func-desc">Results look like a video platform: 16:9 thumbnail with duration, category, level, tags and a "Free" or "Requires Starter" badge. Generated courses get a thumbnail drawn from their own content, with no image generation.</p>
+        </div>
+      </div>
+      <div class="shot-card fade-in">
+        <img src="media/curso.jpg" alt="Course viewer for Philosophy from Socrates to Kant with module navigation, progress bar and an AI explain button" loading="lazy">
+        <div>
+          <span class="func-num">03</span>
+          <div class="func-title">Course viewer</div>
+          <p class="func-desc">Modules on the left with a progress bar, rich blocks on the right (text, steps, quizzes, ordering, diagrams) and a "¿Te explico esta parte?" button on every text block that opens the tutor.</p>
+        </div>
+      </div>
+      <div class="shot-card fade-in">
+        <img src="media/landing.jpg" alt="Lumandría landing page" loading="lazy">
+        <div>
+          <span class="func-num">04</span>
+          <div class="func-title">Landing</div>
+          <p class="func-desc">Ported from the original static landing to React components, with a search box that goes straight into the catalog.</p>
+        </div>
+      </div>
+    </div>
+    <p class="note">Screenshots are from a local run with the mock LLM. The live app is at <a href="https://app.lumandria.com" target="_blank" rel="noopener" style="color: var(--accent);">app.lumandria.com</a>.</p>
+  </section>
+
+  <!-- STACK -->
+  <section id="stack">
+    <span class="section-label">Tech Stack</span>
+    <h2>Tech Stack</h2>
+    <div class="stack-groups fade-in">
+      <div>
+        <div class="stack-group-title">App</div>
+        <div class="stack-chips">
+          <span class="stack-chip">Next.js 16 (App Router)</span>
+          <span class="stack-chip">React 19</span>
+          <span class="stack-chip">TypeScript</span>
+          <span class="stack-chip">Tailwind 4</span>
+          <span class="stack-chip">zod</span>
+        </div>
+      </div>
+      <div>
+        <div class="stack-group-title">AI</div>
+        <div class="stack-chips">
+          <span class="stack-chip">DeepSeek (fetch + SSE)</span>
+          <span class="stack-chip">NDJSON streaming</span>
+          <span class="stack-chip">Mock LLM</span>
+          <span class="stack-chip">Higgsfield (covers)</span>
+        </div>
+      </div>
+      <div>
+        <div class="stack-group-title">Backend</div>
+        <div class="stack-chips">
+          <span class="stack-chip">Firebase Auth (Google)</span>
+          <span class="stack-chip">Cloud Firestore</span>
+          <span class="stack-chip">Firebase Admin SDK</span>
+          <span class="stack-chip">Security rules</span>
+        </div>
+      </div>
+      <div>
+        <div class="stack-group-title">Quality &amp; Delivery</div>
+        <div class="stack-chips">
+          <span class="stack-chip">Vitest</span>
+          <span class="stack-chip">Playwright</span>
+          <span class="stack-chip">Firebase emulators</span>
+          <span class="stack-chip">Docker (standalone)</span>
+          <span class="stack-chip">FluentOps</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="architecture">
+    <span class="section-label">How it works</span>
+    <h2>The server decides, the client only asks</h2>
+    <ul class="arch-list">
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/database.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">A course is validated JSON, not HTML</div>
+          <div class="arch-item-desc">Courses are a versioned schema of seven block types (text, steps, quiz, ordering, diagram, video and callout) validated with zod. The LLM has to return that shape, the same schema renders it, and a curated seed and a generated course go through the same viewer.</div>
+        </div>
+      </li>
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/bot.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">Generation with a quality gate and a quota</div>
+          <div class="arch-item-desc">Progress streams to the browser as NDJSON. Invalid output is retried once with the validation errors, and a linter flags hard defects (retry) and soft ones (warn) against the style guide. Daily quotas are 3, 10 or 30 by plan and are refunded if the generation fails. A topic that already exists costs nothing. A live run took 35 s and about 8.5k tokens for a full course.</div>
+        </div>
+      </li>
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/lock.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">Freemium enforced on the server</div>
+          <div class="arch-item-desc">A Starter course is only delivered to a user whose plan allows it; everyone else gets titles for a preview. I checked that the text of a Starter course never appears in the client bundles. A user's plan can only be written by the server, and Firestore rules (8 tests against the emulator) back that up.</div>
+        </div>
+      </li>
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/message.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">A tutor that can't leak answers</div>
+          <div class="arch-item-desc">For Pro users, the assistant builds its context from the course on the server. The client sends only the question and the selected text, treated as delimited data. Quiz answers and ordering solutions are withheld from the prompt, and the model resisted the prompt-injection test I tried. Responses stream, with a daily cap that is refunded on failure.</div>
+        </div>
+      </li>
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/life-buoy.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">A demo that doesn't depend on a live LLM</div>
+          <div class="arch-item-desc">Six curated seed courses plus four hand-built HTML courses served in an iframe, all searchable and with illustrated covers. Live generation is the extra, not the foundation, and <code>MOCK_LLM=true</code> keeps tests and demos free of spend.</div>
+        </div>
+      </li>
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/flask.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">291 unit tests, 48 e2e, 8 rules tests</div>
+          <div class="arch-item-desc">Unit tests run on Vitest, e2e on Playwright against the Firebase emulators with a mocked LLM, and the Firestore rules have their own suite. An e2e even checks that each course cover actually loads. One honest gap: the real Google sign-in popup can't run in Playwright, so it is covered by a test hook and by a manual check.</div>
+        </div>
+      </li>
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/settings.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">Built with Claude Code subagents</div>
+          <div class="arch-item-desc">The repo has a CLAUDE.md, subagents pinned to models (Haiku for mechanical work, Sonnet to build and test, Opus for schema and hard debugging) and a <code>feature-done</code> skill that gates every commit on typecheck, lint and tests. 48 atomic commits in six days.</div>
+        </div>
+      </li>
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/map.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">What is still open</div>
+          <div class="arch-item-desc">A real teacher still has to review the content (the Aztec course and its cover are flagged for an expert). Progress in the four HTML courses lives only in the browser, and the Firebase web key should be restricted by referrer. It is a proof of concept, and I list the gaps rather than hide them.</div>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  <span>Lumandría · Engineering by <a href="../index.html">Sinué Flores</a> · 2026</span>
+  <span>Next.js · Firebase · DeepSeek</span>
+</footer>
+
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.08 });
+
+  document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>
