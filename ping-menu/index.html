@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ping menú — an Android app that answers WhatsApp customers asking for today's menu in about a second, so small kitchens never miss an order. No API, no server, nothing leaves the phone.">
+  <title>ping menú — WhatsApp Menu Auto-Reply · Salvador Flores</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/fav-utensils.svg">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0e0e10;
+      --surface: #1a1a1e;
+      --surface-hover: #222226;
+      --border: #2a2a2e;
+      --accent: #2dd4bf;
+      --accent-dim: rgba(45, 212, 191, 0.12);
+      --text: #ffffff;
+      --text-muted: #c8c8d0;
+      --text-dim: #9a9aa8;
+    }
+
+    html { scroll-behavior: smooth; font-size: 19px; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 1rem;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* ── Nav ─────────────────────────────────────────── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(14, 14, 16, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+    }
+
+    .nav-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+    }
+
+    .nav-back {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-back:hover { color: var(--accent); }
+
+    .nav-name {
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+    }
+    .nav-name span { color: var(--accent); }
+
+    /* ── Layout ──────────────────────────────────────── */
+    main { max-width: 1100px; margin: 0 auto; padding: 0 2rem; }
+    section { padding: 3rem 0; }
+
+    .section-label {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.85rem;
+    }
+
+    h2 {
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.2;
+      margin-bottom: 1.5rem;
+    }
+
+    /* ── Hero ────────────────────────────────────────── */
+    #hero {
+      padding: 3rem 0 2.5rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hero-eyebrow {
+      font-size: 0.875rem;
+      color: var(--accent);
+      font-weight: 500;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .hero-eyebrow::before {
+      content: '';
+      display: inline-block;
+      width: 24px;
+      height: 2px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    .hero-icon img {
+      width: 4rem;
+      height: 4rem;
+      display: block;
+    }
+
+    .hero-icon {
+      font-size: 4rem;
+      margin-bottom: 1rem;
+    }
+
+    .hero-name {
+      font-size: clamp(2.5rem, 6vw, 4rem);
+      font-weight: 900;
+      letter-spacing: -0.05em;
+      line-height: 1.0;
+      margin-bottom: 1.25rem;
+    }
+    .hero-name .accent { color: var(--accent); }
+
+    .hero-pitch {
+      font-size: clamp(1rem, 2vw, 1.1rem);
+      color: var(--text-muted);
+      max-width: 640px;
+      margin-bottom: 1.75rem;
+      line-height: 1.75;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .meta-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 1rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .meta-pill strong { color: var(--text); }
+
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.7rem 1.4rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: all 0.2s;
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+    }
+    .btn-primary { background: var(--accent); color: #0e0e10; }
+    .btn-primary:hover { background: #5eead4; }
+    .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: var(--surface-hover); border-color: #3a3a3e; }
+    .btn-disabled { background: var(--surface); color: var(--text-dim); border: 1px solid var(--border); cursor: default; }
+
+    /* ── Funcionalidades ─────────────────────────────── */
+    #funcionalidades { border-top: 1px solid var(--border); }
+
+
+    .func-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .func-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .phone {
+      background: #000;
+      border: 3px solid #2f2f35;
+      border-radius: 24px;
+      padding: 6px;
+      aspect-ratio: 1080 / 2354;
+      width: 100%;
+      max-width: 200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .phone img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 17px; }
+
+    .func-num {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      background: var(--accent-dim);
+      border-radius: 6px;
+      padding: 0.1rem 0.5rem;
+      margin-bottom: 0.4rem;
+    }
+    .func-title { font-size: 1rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 0.35rem; }
+    .func-desc { font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; }
+
+    #demo { border-top: 1px solid var(--border); }
+    .demo-video { display: block; max-width: 300px; height: auto; aspect-ratio: 882 / 1920; width: 100%; border-radius: 20px; border: 1px solid var(--border); background: #000; }
+
+    /* ── Stack ───────────────────────────────────────── */
+    #stack { border-top: 1px solid var(--border); }
+
+    .stack-groups {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 2rem;
+    }
+
+    .stack-group-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 1rem;
+    }
+
+    .stack-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+    .stack-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 500;
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+    }
+
+    /* ── Architecture ────────────────────────────────── */
+    #architecture { border-top: 1px solid var(--border); }
+
+    .arch-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .arch-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+    }
+
+    .arch-item-icon img {
+      width: 1.25rem;
+      height: 1.25rem;
+      display: block;
+    }
+
+    .arch-item-icon {
+      font-size: 1.25rem;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+    }
+
+    .arch-item > div:not(.arch-item-icon) {
+      min-width: 0;
+    }
+
+    .arch-item-title {
+      font-size: 0.925rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      letter-spacing: -0.01em;
+    }
+
+    .arch-item-desc {
+      overflow-wrap: anywhere;
+      font-size: 0.825rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    /* ── Footer ──────────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      font-size: 0.8rem;
+      color: var(--text-dim);
+    }
+
+    footer a { color: var(--accent); }
+    footer a:hover { text-decoration: underline; }
+
+    /* ── Fade-in ─────────────────────────────────────── */
+    .fade-in {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+    .fade-in.visible { opacity: 1; transform: none; }
+
+    /* ── Mobile ──────────────────────────────────────── */
+    @media (max-width: 640px) {
+      main { padding: 0 1.25rem; }
+      nav { padding: 0 1.25rem; }
+      section { padding: 2.25rem 0; }
+      #hero { padding: 2rem 0 1.5rem; }
+      .stack-groups { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .stack-chip { overflow-wrap: anywhere; }
+      footer { flex-direction: column; align-items: flex-start; }
+    }
+  
+    .hero-banner { display: block; width: 100%; max-width: 640px; border-radius: 14px; border: 1px solid var(--border); margin-top: 2rem; }
+
+
+    /* ── Screenshots ─────────────────────────────────── */
+    #screenshots { border-top: 1px solid var(--border); }
+    .func-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1.5rem; }
+    .func-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+    .phone { background: #000; border: 3px solid #2f2f35; border-radius: 24px; padding: 6px; aspect-ratio: 1080 / 2354; width: 100%; max-width: 200px; margin: 0 auto; overflow: hidden; }
+    .phone img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 17px; }
+    .func-num { display: inline-block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; color: var(--accent); background: var(--accent-dim); border-radius: 6px; padding: 0.1rem 0.5rem; margin-bottom: 0.4rem; }
+    .func-title { font-size: 1rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 0.35rem; }
+    .func-desc { font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a href="../index.html" class="nav-back">← Portfolio</a>
+    <div class="nav-name">Salvador<span>.</span></div>
+  </div>
+</nav>
+
+<main>
+
+  <!-- HERO -->
+  <section id="hero">
+    <div class="hero-eyebrow">Android · Kotlin · SaaS for small kitchens</div>
+    <div class="hero-icon"><img src="../assets/icons/utensils.svg" alt="" aria-hidden="true"></div>
+    <h1 class="hero-name">ping menú<span class="accent">.</span></h1>
+    <p class="hero-pitch">
+      Every morning, a <em>cocina económica</em> gets the same WhatsApp message dozens of times:
+      <strong>"¿Qué hay de comer hoy?"</strong> The cook is busy cooking, the customer waits, and the order
+      goes to the place next door. ping menú answers for them, with today's three-course menu, in about
+      <strong>one second</strong>. The owner writes the menu once; the phone does the rest, all day.
+    </p>
+    <div class="hero-meta">
+      <div class="meta-pill"><strong>Platform</strong> Android</div>
+      <div class="meta-pill"><strong>Channels</strong> WhatsApp · WhatsApp Business</div>
+      <div class="meta-pill"><strong>Reply time</strong> ~1 s</div>
+      <div class="meta-pill"><strong>Model</strong> Monthly subscription (freemium)</div>
+      <div class="meta-pill"><strong>Privacy</strong> Nothing leaves the phone</div>
+    </div>
+  </section>
+
+  <!-- WHY -->
+  <section id="why">
+    <span class="section-label">Why</span>
+    <h2>The first kitchen to answer gets the order</h2>
+    <ul class="arch-list">
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/zap.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">Lunch is decided in minutes</div>
+          <div class="arch-item-desc">Someone asking for the menu at 1 p.m. is hungry now. ping menú replies before they open another chat, at peak hour, with hands full of pots, without the owner touching the phone.</div>
+        </div>
+      </li>
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/repeat.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">Write it once, answer everyone</div>
+          <div class="arch-item-desc">The menu is entered once a day, by course: soups, mains, desserts and <em>a la carta</em>. Every customer who asks gets the same tidy, readable message, the hundredth one as fast as the first.</div>
+        </div>
+      </li>
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/trending-up.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">From a working tool to a product</div>
+          <div class="arch-item-desc">It started as a branch of <a href="../ping/index.html" style="color: var(--accent)">Ping</a> built for one real kitchen, and it has been answering that kitchen's customers. Now it is a standalone product, with Google sign-in, plans and usage limits already in place, ready to be sold to other kitchens as a monthly subscription.</div>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="funcionalidades">
+    <span class="section-label">Features</span>
+    <h2>Built for owners who are 50+, not for engineers</h2>
+    <ul class="arch-list">
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/message.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">Keyword rules in plain Spanish</div>
+          <div class="arch-item-desc">"hoy, menu" catches "¿Qué menú tienen hoy?", in any order, with or without accents. Each rule answers with free text or the day's menu, and a live chat-bubble preview shows exactly what the customer will see.</div>
+        </div>
+      </li>
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/settings.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">One switch, open days, big text</div>
+          <div class="arch-item-desc">A single "Respuestas automáticas" switch pauses everything. Round Mon–Sun toggles keep it quiet on closed days. All text is 25% larger, and everything saves on its own.</div>
+        </div>
+      </li>
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/palette.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">Share the menu everywhere, and turn it into an image</div>
+          <div class="arch-item-desc">"Compartir menú" sends the same menu to WhatsApp status, groups, Facebook or SMS in one tap. An optional instruction lets ChatGPT or Gemini turn it into an eye-catching image for a group, and a second button shares a tappable <code>wa.me</code> "Hola, quiero ordenar" link, so a post becomes an order.</div>
+        </div>
+      </li>
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/lock.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">Private by design</div>
+          <div class="arch-item-desc">Customer names and phone numbers are never read or stored, and message text never leaves the phone. Analytics are anonymous counters with no advertising ID, and they can be switched off.</div>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- STACK -->
+  <section id="stack">
+    <span class="section-label">Tech Stack</span>
+    <h2>Tech Stack</h2>
+    <div class="stack-groups fade-in">
+      <div>
+        <div class="stack-group-title">App</div>
+        <div class="stack-chips">
+          <span class="stack-chip">Kotlin</span>
+          <span class="stack-chip">Jetpack Compose</span>
+          <span class="stack-chip">Clean Architecture</span>
+          <span class="stack-chip">Manual DI</span>
+        </div>
+      </div>
+      <div>
+        <div class="stack-group-title">Android</div>
+        <div class="stack-chips">
+          <span class="stack-chip">NotificationListenerService</span>
+          <span class="stack-chip">RemoteInput</span>
+          <span class="stack-chip">Credential Manager</span>
+          <span class="stack-chip">Share sheet</span>
+        </div>
+      </div>
+      <div>
+        <div class="stack-group-title">Account &amp; Analytics</div>
+        <div class="stack-chips">
+          <span class="stack-chip">Firebase Auth (Google)</span>
+          <span class="stack-chip">Firebase Analytics</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="architecture">
+    <span class="section-label">How it works</span>
+    <h2>No WhatsApp API, no server, no monthly fee to Meta</h2>
+    <ul class="arch-list">
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/bell.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">Works with the kitchen's own WhatsApp</div>
+          <div class="arch-item-desc">It replies from the notification itself, so it works with the number the kitchen already uses, personal or Business, with no Meta approval, no tokens and no per-message cost. Groups are always ignored.</div>
+        </div>
+      </li>
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/life-buoy.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">Never answers twice, never talks to itself</div>
+          <div class="arch-item-desc">The menu reply contains the same words as the question, so it guards against answering its own message, never replies twice to the same one, and catches up on messages that arrived while Android had the app asleep.</div>
+        </div>
+      </li>
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/package.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">Ready to charge</div>
+          <div class="arch-item-desc">Google sign-in, free and monthly plans, a monthly reply counter and rule limits are already enforced. Turning on billing is a switch, not a rewrite.</div>
+        </div>
+      </li>
+      <li class="arch-item fade-in">
+        <div class="arch-item-icon"><img src="../assets/icons/flask.svg" alt="" aria-hidden="true"></div>
+        <div>
+          <div class="arch-item-title">Tested core</div>
+          <div class="arch-item-desc">Matching, menu formatting, plans and duplicate protection live in pure Kotlin, covered by 48 unit tests.</div>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  <span>ping menú · Built by <a href="../index.html">Salvador Flores</a> · 2026</span>
+  <span>Kotlin · Jetpack Compose · Firebase</span>
+</footer>
+
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.08 });
+
+  document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>
